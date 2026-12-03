@@ -10,6 +10,7 @@ export interface DeploymentConfiguration {
   readonly sourceRevision: string;
   readonly logRetentionDays: number;
   readonly autoDestroyAt: string;
+  readonly autoDestroyEnabled?: boolean;
 }
 
 const SAFE_NAME = /^[a-z][a-z0-9-]{2,31}$/;
@@ -63,6 +64,7 @@ export function readConfiguration(app: App): DeploymentConfiguration {
     sourceRevision,
     logRetentionDays,
     autoDestroyAt,
+    autoDestroyEnabled: app.node.tryGetContext("autoDestroyEnabled") !== "false",
   };
 }
 

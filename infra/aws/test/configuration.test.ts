@@ -34,6 +34,7 @@ describe("readConfiguration", () => {
         sourceRevision: "a".repeat(40),
         logRetentionDays: 7,
         autoDestroyAt: "2099-01-01T00:00:00Z",
+        autoDestroyEnabled: true,
       });
     },
     15_000,
@@ -43,6 +44,10 @@ describe("readConfiguration", () => {
     expect(() =>
       readConfiguration(appWith({ frontendOrigin: "http://example.com" })),
     ).toThrow(/HTTPS origin/);
+  });
+
+  it("allows an explicitly operator-managed deployment", () => {
+    expect(readConfiguration(appWith({ autoDestroyEnabled: "false" })).autoDestroyEnabled).toBe(false);
   });
 
   it("rejects an invalid image digest for runtime deployment", () => {

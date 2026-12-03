@@ -212,7 +212,9 @@ export class FoundationStack extends Stack {
       ]),
     );
 
-    this.createAutoDestroyWatchdog(props.config.autoDestroyAt);
+    if (props.config.autoDestroyEnabled !== false) {
+      this.createAutoDestroyWatchdog(props.config.autoDestroyAt);
+    }
 
     new CfnOutput(this, "RepositoryUri", { value: this.repository.repositoryUri });
     new CfnOutput(this, "ApplicationSecretName", {
@@ -234,7 +236,9 @@ export class FoundationStack extends Stack {
       value: this.logGroups.worker.logGroupName,
     });
     new CfnOutput(this, "CostBoundary", {
-      value: "Ephemeral portfolio defaults; destroy after validation",
+      value: props.config.autoDestroyEnabled === false
+        ? "Operator-managed lifetime; stop when requested"
+        : "Ephemeral portfolio defaults; destroy after validation",
     });
   }
 

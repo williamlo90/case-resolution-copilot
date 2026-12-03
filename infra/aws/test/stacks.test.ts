@@ -39,6 +39,16 @@ function stacks(): { foundation: Template; runtime: Template } {
 }
 
 describe("portfolio AWS stacks", () => {
+  it("omits automatic deletion for an operator-managed deployment", () => {
+    const app = new App();
+    const stack = new FoundationStack(app, "AlwaysOn", {
+      config: { ...config, autoDestroyEnabled: false },
+      env: { account: "111111111111", region: "ap-southeast-1" },
+    });
+    const template = Template.fromStack(stack);
+    template.resourceCountIs("AWS::Scheduler::Schedule", 0);
+    template.resourceCountIs("AWS::StepFunctions::StateMachine", 0);
+  }, 30_000);
   it(
     "keeps data private and avoids fixed Redis and NAT costs",
     () => {
