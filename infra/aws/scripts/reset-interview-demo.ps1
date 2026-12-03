@@ -40,7 +40,7 @@ finally {
 }
 aws ecs wait services-stable --cluster $runtime.ClusterName --services $services --profile $Profile --region $Region
 $healthy = $false
-for ($attempt = 0; $attempt -lt 24; $attempt++) {
+for ($attempt = 0; $attempt -lt 48; $attempt++) {
     try {
         $response = Invoke-WebRequest "$($runtime.ApiBaseUrl)/api/health/ready" -TimeoutSec 10
         if ($response.StatusCode -eq 200) { $healthy = $true; break }
