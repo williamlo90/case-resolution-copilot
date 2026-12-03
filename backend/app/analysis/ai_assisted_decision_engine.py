@@ -15,7 +15,7 @@ from app.domain.policies import EvidenceRetrievalResult
 from app.models.gateway import ModelGatewayError
 from app.models.openai_decision import DecisionNarrativeGateway
 
-AI_DECISION_PROMPT_VERSION = "openai-decision-narrative-v2"
+AI_DECISION_PROMPT_VERSION = "openai-decision-narrative-v3"
 
 
 class OpenAIAssistedDecisionEngine:
@@ -93,6 +93,18 @@ class OpenAIAssistedDecisionEngine:
                 ),
             )
 
+        information_only = (
+            len(baseline.proposed_actions) == 1
+            and baseline.proposed_actions[0].type == "provide_order_status"
+            and not baseline.proposed_actions[0].review_required
+        )
+        response_subject = (
+            baseline.response_draft.subject if information_only else narrative.response_subject
+        )
+        response_body = (
+            baseline.response_draft.body if information_only else narrative.response_body
+        )
+        uncertainty = baseline.uncertainty if information_only else narrative.uncertainty
         checkpoint = _ai_checkpoint(
             baseline,
             status=CheckpointStatus.COMPLETED,
@@ -102,19 +114,19 @@ class OpenAIAssistedDecisionEngine:
             ),
             output={
                 "rationale": narrative.rationale,
-                "uncertainty": narrative.uncertainty,
-                "response_subject": narrative.response_subject,
-                "response_body": narrative.response_body,
+                "uncertainty": uncertainty,
+                "response_subject": response_subject,
+                "response_body": response_body,
             },
         )
         return baseline.model_copy(
             update={
                 "rationale": narrative.rationale,
-                "uncertainty": narrative.uncertainty,
+                "uncertainty": uncertainty,
                 "response_draft": baseline.response_draft.model_copy(
                     update={
-                        "subject": narrative.response_subject,
-                        "body": narrative.response_body,
+                        "subject": response_subject,
+                        "body": response_body,
                     }
                 ),
                 "checkpoints": [*baseline.checkpoints, checkpoint],

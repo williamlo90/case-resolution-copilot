@@ -365,8 +365,8 @@ export function CaseConversationPanel({
                 </form>
                 <div className="flex flex-wrap items-start justify-between gap-3 border-t border-border px-3 py-3">
                   <p className="max-w-lg text-xs leading-5 text-muted">
-                    This records the reply in the case. It does not send an
-                    email.
+                    Record reply saves to this case only. To create a Gmail
+                    draft, use Save draft first, then the Gmail draft options below.
                   </p>
                   <EntryControl
                     action={addReplyAction}

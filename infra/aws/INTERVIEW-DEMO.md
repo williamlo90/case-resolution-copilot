@@ -10,6 +10,8 @@ Budi hanya menanyakan status pesanan. Catatan pesanan menyatakan **sudah dikirim
 
 Kasus finansial, perubahan akun, dan koreksi layanan tetap memakai aturan approval yang berlaku. Jalur informasi tidak dapat mengeksekusi perubahan tersebut.
 
+Untuk kasus yang diimpor dari Gmail, hubungkan catatan pesanan yang sesuai, jalankan **Analyze case**, lalu **Conversation → Save draft → Create Gmail draft**. Jawaban informasi yang sama dengan analisis terkini dapat dibuat sebagai draft oleh petugas tanpa approval supervisor. Perubahan fakta, policy, versi kasus, atau isi balasan membatalkan otorisasi tersebut. Draft tetap tidak dikirim otomatis. **Record reply** hanya mencatat pesan di aplikasi.
+
 Sebelum diserahkan kepada pengguna, kasus dikembalikan ke status **New**, belum ditugaskan, tanpa analisis atau tindakan sebelumnya. Satu pesan customer dan satu catatan pesanan tersedia sejak awal.
 
 Untuk mengulang dari awal di PowerShell 7, jalankan dari repository:

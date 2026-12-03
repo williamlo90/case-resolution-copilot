@@ -62,14 +62,11 @@ class InboxDraftDeliveryService:
                 case_public_id=case_id,
                 expected_draft_version=expected_draft_version,
             )
-            review = uow.reviews.current_approval(
+            review = case.operator_authorization or uow.reviews.current_approval(
                 organization_public_id=actor.organization_id,
                 case_public_id=case_id,
             )
-            if (
-                case.response_content_fingerprint
-                != review.response_content_fingerprint
-            ):
+            if case.response_content_fingerprint != review.response_content_fingerprint:
                 raise ReviewSnapshotStale(
                     "The response draft changed after approval. Review it again before "
                     "creating a Gmail draft."
@@ -154,12 +151,8 @@ class InboxDraftDeliveryService:
             )
         if delivery.status is DraftDeliveryStatus.COMPLETED:
             return DraftDeliveryResult(delivery=delivery)
-        if (
-            delivery.status is DraftDeliveryStatus.RUNNING
-            and (
-                delivery.lease_expires_at is None
-                or delivery.lease_expires_at > datetime.now(UTC)
-            )
+        if delivery.status is DraftDeliveryStatus.RUNNING and (
+            delivery.lease_expires_at is None or delivery.lease_expires_at > datetime.now(UTC)
         ):
             raise InboxConflict("Draft creation is still in progress.")
         if delivery.status not in {

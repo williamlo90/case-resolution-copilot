@@ -42,10 +42,17 @@ class CaseDraftReader:
         case, draft = row
         if draft.version != expected_draft_version:
             raise InboxConflict("The response draft changed. Review the latest version first.")
+        from app.persistence.inbox.operator_authorization import current_operator_authorization
+
+        operator_authorization = current_operator_authorization(
+            self._session,
+            organization_public_id=organization_public_id,
+            case_public_id=case_public_id,
+            subject=draft.subject,
+            body=draft.body,
+        )
         if draft.status != "ready":
-            raise InboxConflict(
-                "The response draft is not approved and ready for Gmail."
-            )
+            raise InboxConflict("The response draft is not approved and ready for Gmail.")
         fingerprint = sha256(
             json.dumps(
                 {
@@ -72,4 +79,5 @@ class CaseDraftReader:
                 subject=draft.subject,
                 body=draft.body,
             ),
+            operator_authorization=operator_authorization,
         )

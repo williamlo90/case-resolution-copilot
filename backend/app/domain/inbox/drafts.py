@@ -107,6 +107,18 @@ class DraftDeliveryRecord(BaseModel):
     updated_at: datetime
 
 
+class ReviewDraftAuthorization(BaseModel):
+    """Content-bound authorization; no review ID for an operator-only information reply."""
+
+    model_config = ConfigDict(frozen=True)
+
+    review_id: UUID | None
+    snapshot_fingerprint: str
+    evidence_fingerprint: str
+    policy_fingerprint: str
+    response_content_fingerprint: str
+
+
 class CaseDraftContext(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -120,16 +132,7 @@ class CaseDraftContext(BaseModel):
     body: str
     response_fingerprint: str
     response_content_fingerprint: str
-
-
-class ReviewDraftAuthorization(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
-    review_id: UUID
-    snapshot_fingerprint: str
-    evidence_fingerprint: str
-    policy_fingerprint: str
-    response_content_fingerprint: str
+    operator_authorization: ReviewDraftAuthorization | None = None
 
 
 class InboxReplyContext(BaseModel):

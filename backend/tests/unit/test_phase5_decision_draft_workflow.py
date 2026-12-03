@@ -432,11 +432,7 @@ def _workflow(
     state = _WorkflowState(
         case=_case_context(),
         review=_review_authorization().model_copy(
-            update=(
-                {}
-                if approved_response_matches
-                else {"response_content_fingerprint": "x" * 64}
-            )
+            update=({} if approved_response_matches else {"response_content_fingerprint": "x" * 64})
         ),
         reply=_reply_context(),
         approval_is_stale=approval_is_stale,
@@ -490,10 +486,23 @@ def test_stale_approval_is_rejected_before_any_provider_access() -> None:
     assert access.calls == 0
 
 
-def test_draft_changed_after_approval_is_rejected_before_provider_access() -> None:
-    service, state, gateway, access, _ = _workflow(
-        approved_response_matches=False
+def test_operator_information_draft_does_not_require_supervisor_approval() -> None:
+    service, state, gateway, access, _ = _workflow(approval_is_stale=True)
+    state.case = state.case.model_copy(
+        update={
+            "operator_authorization": state.review.model_copy(update={"review_id": None}),
+        }
     )
+    first = _deliver(service)
+    assert first.status is DraftDeliveryStatus.COMPLETED
+    assert first.review_id is None
+    assert _deliver(service) == first
+    assert gateway.create_calls == 1
+    assert access.calls == 1
+
+
+def test_draft_changed_after_approval_is_rejected_before_provider_access() -> None:
+    service, state, gateway, access, _ = _workflow(approved_response_matches=False)
 
     with pytest.raises(ReviewSnapshotStale, match="changed after approval"):
         _deliver(service)

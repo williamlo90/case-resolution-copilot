@@ -192,11 +192,15 @@ class CaseCommandRepository(CaseRepositoryBase):
             values={},
         )
         now = utc_now()
-        reference_fingerprint = sha256(
-            "\0".join(
-                [case.public_id, evidence.type.value, evidence.source_reference]
-            ).encode("utf-8")
-        ).hexdigest()[:16].upper()
+        reference_fingerprint = (
+            sha256(
+                "\0".join([case.public_id, evidence.type.value, evidence.source_reference]).encode(
+                    "utf-8"
+                )
+            )
+            .hexdigest()[:16]
+            .upper()
+        )
         record = BusinessObjectSnapshotModel(
             public_id=f"CTX-MAN-{reference_fingerprint}",
             organization_id=case.organization_id,
@@ -310,13 +314,29 @@ class CaseCommandRepository(CaseRepositoryBase):
                     expected_version=expected_version,
                     current_version=current_version,
                 )
+        from app.persistence.inbox.operator_authorization import current_operator_authorization
+
+        operator_authorization = current_operator_authorization(
+            self._session,
+            organization_public_id=organization_public_id,
+            case_public_id=case_public_id,
+            subject=draft.subject,
+            body=draft.body,
+        )
+        if operator_authorization is not None:
+            draft.status = "ready"
         self._audit(
             case=case,
             actor_id=actor_id,
             actor_type=actor_type,
             event_type="case.draft_saved",
             summary="Response draft saved.",
-            data={"draft_version": draft.version},
+            data={
+                "draft_version": draft.version,
+                "authorization": "operator_information"
+                if operator_authorization
+                else "pending_review",
+            },
             correlation_id=correlation_id,
         )
         self._session.flush()
