@@ -53,7 +53,13 @@ $scanFindings = aws ecr describe-image-scan-findings `
     --output json | ConvertFrom-Json
 $approvedHighFindings = @(
     "CVE-2026-82560", # Perl Pod::Text is not invoked by the application.
-    "CVE-2026-85091"  # The application does not use non-blocking native gzwrite operations.
+    "CVE-2026-85091", # The application does not use non-blocking native gzwrite operations.
+    # Affected mount/nsenter entry points are removed from the runtime image;
+    # all setuid/setgid bits are stripped, and ECS runs UID 10001 read-only.
+    "CVE-2026-76642",
+    "CVE-2026-78408",
+    "CVE-2026-78409",
+    "CVE-2026-78410"
 )
 $critical = @($scanFindings | Where-Object severity -eq "CRITICAL").Count
 $unapprovedHigh = @(
