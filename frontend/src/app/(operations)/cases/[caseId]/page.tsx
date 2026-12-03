@@ -22,6 +22,7 @@ import {
   updateCaseWorkflow,
 } from "../../_actions/cases";
 import {
+  createSuggestedResponseDraft,
   deliverResponseDraft,
   reconcileResponseDraft,
 } from "../../_actions/inbox-drafts";
@@ -48,6 +49,13 @@ export default async function CaseWorkspacePage({
     workspace.responseDraft?.source === "saved"
       ? workspace.responseDraft
       : null;
+  const directInformationDraft = Boolean(
+    workspace.proposal &&
+    workspace.responseDraft &&
+    workspace.proposedActions.length === 1 &&
+    workspace.proposedActions[0].type === "provide_order_status" &&
+    !workspace.proposedActions[0].reviewRequired,
+  );
   let latestDraftDelivery: InboxDraftDelivery | null = null;
   if (connected && canManageCase && inboxCase && savedResponseDraft) {
     try {
@@ -158,16 +166,26 @@ export default async function CaseWorkspacePage({
           : undefined
       }
       deliverDraftAction={
-        connected && canManageCase && inboxCase && savedResponseDraft
-          ? deliverResponseDraft.bind(
+        connected && canManageCase && inboxCase && directInformationDraft
+          ? createSuggestedResponseDraft.bind(
               null,
               workspace.case.id,
-              savedResponseDraft.version,
+              workspace.case.version,
+              workspace.proposal!.version,
             )
-          : undefined
+          : connected && canManageCase && inboxCase && savedResponseDraft
+            ? deliverResponseDraft.bind(
+                null,
+                workspace.case.id,
+                savedResponseDraft.version,
+              )
+            : undefined
       }
       reconcileDraftAction={
-        connected && canManageCase && inboxCase && savedResponseDraft
+        connected &&
+        canManageCase &&
+        inboxCase &&
+        (savedResponseDraft || directInformationDraft)
           ? reconcileResponseDraft
           : undefined
       }

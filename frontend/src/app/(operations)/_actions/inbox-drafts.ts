@@ -2,10 +2,84 @@
 
 import { ApiClientError } from "@/data/api/api-client";
 import { apiInboxDraftRepository } from "@/data/connections/api-inbox-draft-repository";
+import { apiCaseRepository } from "@/data/cases/api-case-repository";
 import type { InboxDraftDelivery } from "@/domain/connections/connected-inbox";
 import type { InboxDraftState } from "@/features/connections/action-contracts";
 import { revalidatePath } from "next/cache";
-import { commandFailure, commandSuccess, commandWarning } from "./shared";
+import {
+  commandFailure,
+  commandSuccess,
+  commandWarning,
+  postCommand,
+} from "./shared";
+
+export async function createSuggestedResponseDraft(
+  caseId: string,
+  expectedCaseVersion: number,
+  expectedProposalVersion: number,
+  previousState: InboxDraftState,
+  _formData: FormData,
+): Promise<InboxDraftState> {
+  void _formData;
+  try {
+    let workspace = await apiCaseRepository.getCaseWorkspace(caseId);
+    if (
+      !workspace ||
+      workspace.case.version !== expectedCaseVersion ||
+      workspace.proposal?.version !== expectedProposalVersion ||
+      !workspace.case.sourceId.startsWith("inbox:") ||
+      workspace.proposedActions.length !== 1 ||
+      workspace.proposedActions[0].type !== "provide_order_status" ||
+      workspace.proposedActions[0].reviewRequired ||
+      !workspace.responseDraft ||
+      workspace.responseDraft.source === "placeholder"
+    ) {
+      throw new ApiClientError(
+        "Update the analysis before creating this draft.",
+        409,
+        "draft_analysis_changed",
+        "unavailable",
+      );
+    }
+    const draft = workspace.responseDraft;
+    if (draft.source === "saved") {
+      const existing = await apiInboxDraftRepository.getLatest(
+        caseId,
+        draft.version,
+      );
+      if (existing && existing.status !== "failed_safe")
+        return deliveryState(existing);
+    }
+    if (draft.source !== "saved" || draft.status !== "ready") {
+      await postCommand(`/api/cases/${encodeURIComponent(caseId)}/draft`, {
+        expected_version: draft.editVersion,
+        subject: draft.subject,
+        body: draft.body,
+      });
+      workspace = await apiCaseRepository.getCaseWorkspace(caseId);
+    }
+    if (
+      workspace?.responseDraft?.source !== "saved" ||
+      workspace.responseDraft.status !== "ready"
+    ) {
+      throw new ApiClientError(
+        "Update the analysis before creating this draft.",
+        409,
+        "draft_not_ready",
+        "unavailable",
+      );
+    }
+    const delivery = await apiInboxDraftRepository.deliver(
+      caseId,
+      workspace.responseDraft.version,
+    );
+    revalidatePath(`/cases/${caseId}`);
+    return deliveryState(delivery);
+  } catch (error) {
+    revalidatePath(`/cases/${caseId}`);
+    return { ...commandFailure(error), delivery: previousState.delivery };
+  }
+}
 
 function deliveryState(delivery: InboxDraftDelivery): InboxDraftState {
   if (delivery.status === "completed") {
@@ -49,7 +123,9 @@ function deliveryState(delivery: InboxDraftDelivery): InboxDraftState {
     };
   }
   return {
-    ...commandWarning("Gmail is still preparing the draft. Check again shortly."),
+    ...commandWarning(
+      "Gmail is still preparing the draft. Check again shortly.",
+    ),
     delivery,
   };
 }
@@ -92,9 +168,7 @@ export async function reconcileResponseDraft(
     };
   }
   try {
-    return deliveryState(
-      await apiInboxDraftRepository.reconcile(deliveryId),
-    );
+    return deliveryState(await apiInboxDraftRepository.reconcile(deliveryId));
   } catch (error) {
     return { ...commandFailure(error), delivery: _previousState.delivery };
   }

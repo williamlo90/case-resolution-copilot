@@ -11,6 +11,10 @@ import {
 
 export function CaseDecisionBrief({ workspace }: { workspace: CaseWorkspace }) {
   const responseStatus = responseDraftPresentation(workspace);
+  const informationalReply =
+    workspace.proposedActions.length === 1 &&
+    workspace.proposedActions[0].type === "provide_order_status" &&
+    !workspace.proposedActions[0].reviewRequired;
 
   return (
     <section
@@ -205,8 +209,10 @@ export function CaseDecisionBrief({ workspace }: { workspace: CaseWorkspace }) {
               Why this resolution is suggested
             </h2>
             <p className="mt-3 max-w-4xl text-sm leading-7 text-secondary">
-              {workspace.proposal?.rationale ??
-                "A rationale will appear after the investigation produces a policy-supported resolution."}
+              {informationalReply
+                ? "Jawaban menggunakan status pesanan dan nomor resi yang terverifikasi. Tidak ada perubahan pesanan atau pembayaran, sehingga tidak memerlukan approval supervisor."
+                : (workspace.proposal?.rationale ??
+                  "A rationale will appear after the investigation produces a policy-supported resolution.")}
             </p>
           </section>
         </>
@@ -214,7 +220,13 @@ export function CaseDecisionBrief({ workspace }: { workspace: CaseWorkspace }) {
 
       {workspace.responseDraft?.source !== "placeholder" &&
       workspace.responseDraft ? (
-        <details className="group border border-border bg-surface">
+        <details
+          open={
+            workspace.proposedActions.length === 1 &&
+            !workspace.proposedActions[0].reviewRequired
+          }
+          className="group border border-border bg-surface"
+        >
           <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 text-sm font-semibold text-primary">
             <MessageSquareText
               aria-hidden="true"

@@ -16,12 +16,14 @@ const RECONCILE_INTENT = "reconcile";
 export function GmailDraftControl({
   draftVersion,
   draftStatus,
+  fromSuggestion = false,
   initialDelivery = null,
   deliverDraftAction,
   reconcileDraftAction,
 }: {
   draftVersion: number;
   draftStatus: "draft" | "ready" | "blocked";
+  fromSuggestion?: boolean;
   initialDelivery?: InboxDraftDelivery | null;
   deliverDraftAction?: InboxDraftAction;
   reconcileDraftAction?: InboxDraftAction;
@@ -45,43 +47,75 @@ export function GmailDraftControl({
   const completed = delivery?.status === "completed";
   const outcomeUnknown = delivery?.status === "outcome_unknown";
   const recoveryRequired = delivery?.status === "recovery_required";
-  const inProgress = delivery?.status === "ready" || delivery?.status === "running";
+  const inProgress =
+    delivery?.status === "ready" || delivery?.status === "running";
   const draftReady = draftStatus === "ready";
   const canCreate =
-    draftReady &&
-    (!delivery || delivery.status === "failed_safe");
+    draftReady && (!delivery || delivery.status === "failed_safe");
 
   return (
-    <section aria-labelledby="gmail-draft-heading" className="border-t border-border bg-canvas/40 px-4 py-5 sm:px-6 lg:px-7">
+    <section
+      aria-labelledby="gmail-draft-heading"
+      aria-busy={pending}
+      className="border-t border-border bg-canvas/40 px-4 py-5 sm:px-6 lg:px-7"
+    >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="max-w-2xl">
           <div className="flex items-center gap-2">
             <FilePenLine aria-hidden="true" size={17} className="text-info" />
-            <h2 id="gmail-draft-heading" className="text-sm font-semibold text-primary">
-              Gmail draft
+            <h2
+              id="gmail-draft-heading"
+              className="text-sm font-semibold text-primary"
+            >
+              {fromSuggestion ? "Reply draft" : "Gmail draft"}
             </h2>
-            {completed ? <StatusLabel tone="success">Draft ready</StatusLabel> : null}
-            {outcomeUnknown ? <StatusLabel tone="warning">Check required</StatusLabel> : null}
-            {recoveryRequired ? <StatusLabel tone="danger">Sign in again</StatusLabel> : null}
-            {inProgress ? <StatusLabel tone="warning">In progress</StatusLabel> : null}
+            {completed ? (
+              <StatusLabel tone="success">Draft ready</StatusLabel>
+            ) : null}
+            {outcomeUnknown ? (
+              <StatusLabel tone="warning">Check required</StatusLabel>
+            ) : null}
+            {recoveryRequired ? (
+              <StatusLabel tone="danger">Sign in again</StatusLabel>
+            ) : null}
+            {inProgress ? (
+              <StatusLabel tone="warning">In progress</StatusLabel>
+            ) : null}
           </div>
           <p className="mt-2 text-xs leading-5 text-secondary">
-            Create a Gmail draft from saved response version {draftVersion}.
-            Review it in Gmail before taking any further action. Nothing is sent automatically.
+            {fromSuggestion
+              ? "Create a draft from the AI response, then open it in Gmail."
+              : `Create a Gmail draft from saved response version ${draftVersion}.`}{" "}
+            Nothing is sent automatically.
           </p>
         </div>
 
         {canCreate ? (
-          <form action={draftAction}>
+          <form action={draftAction} aria-label="Create reply draft">
             <button
               type="submit"
               disabled={!deliverDraftAction || pending}
-              className="inline-flex h-9 items-center gap-2 rounded-md bg-action px-3 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-12 items-center gap-2 rounded-md bg-action px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
             >
               <FilePenLine aria-hidden="true" size={14} />
-              {pending ? "Working..." : "Create Gmail draft"}
+              {pending
+                ? "Creating draft..."
+                : fromSuggestion
+                  ? "Create draft"
+                  : "Create Gmail draft"}
             </button>
           </form>
+        ) : null}
+
+        {completed ? (
+          <a
+            href="https://mail.google.com/mail/#drafts"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-12 items-center rounded-md border border-border px-4 text-sm font-semibold text-info hover:bg-surface-subtle"
+          >
+            Open Gmail draft
+          </a>
         ) : null}
 
         {(outcomeUnknown || recoveryRequired || inProgress) && delivery ? (

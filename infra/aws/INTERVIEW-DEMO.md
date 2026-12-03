@@ -10,7 +10,7 @@ Budi hanya menanyakan status pesanan. Catatan pesanan menyatakan **sudah dikirim
 
 Kasus finansial, perubahan akun, dan koreksi layanan tetap memakai aturan approval yang berlaku. Jalur informasi tidak dapat mengeksekusi perubahan tersebut.
 
-Untuk kasus yang diimpor dari Gmail, hubungkan catatan pesanan yang sesuai, jalankan **Analyze case**, lalu **Conversation → Save draft → Create Gmail draft**. Jawaban informasi yang sama dengan analisis terkini dapat dibuat sebagai draft oleh petugas tanpa approval supervisor. Perubahan fakta, policy, versi kasus, atau isi balasan membatalkan otorisasi tersebut. Draft tetap tidak dikirim otomatis. **Record reply** hanya mencatat pesan di aplikasi.
+Demo status pesanan cukup memakai **Analyze case → Create draft → Open Gmail draft** pada halaman Decision brief. Jawaban AI langsung ditampilkan; tombol Create draft menyimpan jawaban dan membuat draft Gmail dalam satu langkah, tanpa approval supervisor untuk informasi pesanan yang terverifikasi. Perubahan fakta, policy, versi kasus, atau isi balasan membatalkan otorisasi tersebut. Draft tetap tidak dikirim otomatis. **Record reply** hanya mencatat pesan di aplikasi.
 
 Sebelum diserahkan kepada pengguna, kasus dikembalikan ke status **New**, belum ditugaskan, tanpa analisis atau tindakan sebelumnya. Satu pesan customer dan satu catatan pesanan tersedia sejak awal.
 

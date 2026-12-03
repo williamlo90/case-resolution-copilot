@@ -29,10 +29,7 @@ import {
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { CaseDecisionBrief } from "./case-decision-brief";
-import {
-  CaseDecisionRail,
-  type WorkflowControl,
-} from "./case-decision-rail";
+import { CaseDecisionRail, type WorkflowControl } from "./case-decision-rail";
 import type { InboxDraftAction } from "@/features/connections/action-contracts";
 import { GmailDraftControl } from "@/features/connections/components/gmail-draft-control";
 import type { InboxDraftDelivery } from "@/domain/connections/connected-inbox";
@@ -56,17 +53,13 @@ const CaseConversationPanel = dynamic(
 
 const CaseEvidencePanel = dynamic(
   () =>
-    import("./case-evidence-panel").then(
-      (module) => module.CaseEvidencePanel,
-    ),
+    import("./case-evidence-panel").then((module) => module.CaseEvidencePanel),
   { loading: () => <DeferredPanelLoading label="evidence" /> },
 );
 
 const CaseActivityPanel = dynamic(
   () =>
-    import("./case-activity-panel").then(
-      (module) => module.CaseActivityPanel,
-    ),
+    import("./case-activity-panel").then((module) => module.CaseActivityPanel),
   { loading: () => <DeferredPanelLoading label="activity" /> },
 );
 
@@ -112,6 +105,14 @@ export function CaseWorkspace({
 }) {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("brief");
   const status = resolveCaseWorkspaceStatus(workspace, initialDraftDelivery);
+  const directInformationDraft = Boolean(
+    deliverDraftAction &&
+    workspace.responseDraft &&
+    workspace.proposal &&
+    workspace.proposedActions.length === 1 &&
+    workspace.proposedActions[0].type === "provide_order_status" &&
+    !workspace.proposedActions[0].reviewRequired,
+  );
 
   return (
     <div className="min-h-[calc(100vh-60px)] bg-surface">
@@ -179,7 +180,20 @@ export function CaseWorkspace({
             aria-labelledby="case-panel-tab-brief"
             className="grid xl:grid-cols-[minmax(0,1fr)_400px]"
           >
-            <CaseDecisionBrief workspace={workspace} />
+            <div>
+              <CaseDecisionBrief workspace={workspace} />
+              {directInformationDraft && workspace.responseDraft ? (
+                <GmailDraftControl
+                  key={`${workspace.case.version}:${workspace.proposal?.version}`}
+                  draftVersion={workspace.responseDraft.version}
+                  draftStatus="ready"
+                  fromSuggestion
+                  initialDelivery={initialDraftDelivery}
+                  deliverDraftAction={deliverDraftAction}
+                  reconcileDraftAction={reconcileDraftAction}
+                />
+              ) : null}
+            </div>
             <CaseDecisionRail
               workspace={workspace}
               workflowActions={workflowActions}
@@ -202,10 +216,13 @@ export function CaseWorkspace({
               loadHistoryAction={loadConversationHistoryAction}
             />
             {workspace.responseDraft?.source === "saved" &&
-            (deliverDraftAction || reconcileDraftAction || initialDraftDelivery) ? (
+            (deliverDraftAction ||
+              reconcileDraftAction ||
+              initialDraftDelivery) ? (
               <GmailDraftControl
                 draftVersion={workspace.responseDraft.version}
                 draftStatus={workspace.responseDraft.status}
+                fromSuggestion={directInformationDraft}
                 initialDelivery={initialDraftDelivery}
                 deliverDraftAction={deliverDraftAction}
                 reconcileDraftAction={reconcileDraftAction}
