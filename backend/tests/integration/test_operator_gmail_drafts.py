@@ -15,9 +15,11 @@ from scripts.seed_identity import seed_identity
 from scripts.seed_interview_demo import demo_case, seed_policy
 
 
+@pytest.mark.parametrize("line_ending", ["\n", "\r\n"])
 def test_verified_information_draft_needs_no_supervisor(
     database: Database,
     test_database_url: str,
+    line_ending: str,
 ) -> None:
     seed_identity(database_url=test_database_url, environment="test")
     seed_policy(database)
@@ -57,7 +59,7 @@ def test_verified_information_draft_needs_no_supervisor(
             actor_type="human",
             expected_version=0,
             subject=response.subject,
-            body=response.body,
+            body=response.body.replace("\n", line_ending),
             correlation_id="test:save",
         )
         assert workspace.draft is not None

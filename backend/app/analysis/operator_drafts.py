@@ -105,13 +105,20 @@ def operator_draft_authorization(
         actions=[ProposedActionDraft.model_validate(action.model_dump())],
     )
     content_fingerprint = response_content_fingerprint(subject=subject, body=body)
+    # Browser form submissions use CRLF even when the generated text uses LF.
+    # Compare equivalent line endings, while binding delivery to the exact saved bytes.
+    comparable_content = response_content_fingerprint(
+        subject=subject,
+        body=body.replace("\r\n", "\n"),
+    )
     allowed_content = {
         response_content_fingerprint(
-            subject=brief.response_draft.subject, body=brief.response_draft.body
+            subject=brief.response_draft.subject,
+            body=brief.response_draft.body.replace("\r\n", "\n"),
         ),
         response_content_fingerprint(subject=baseline.subject, body=baseline.body),
     }
-    if content_fingerprint not in allowed_content:
+    if comparable_content not in allowed_content:
         return None
     policy_fingerprint = sha256(
         (
