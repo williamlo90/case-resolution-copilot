@@ -55,15 +55,27 @@ def demo_case() -> CaseCreate:
         received_at=BASELINE_AT,
     )
     data["customer"].update(
-        customer_id="CUS-DEMO-001", name="Budi Santoso", tier="standard",
-        locale="id-ID", contact="budi.demo@example.com",
+        customer_id="CUS-DEMO-001",
+        name="Budi Santoso",
+        tier="standard",
+        locale="id-ID",
+        contact="budi.demo@example.com",
     )
     data["business_contexts"][0].update(
-        public_id="CTX-DEMO-ORDER", label="Pesanan ORDER-DEMO-001",
-        source="orders-simulator", source_reference="ORDER-DEMO-001",
-        status="unused", captured_at=BASELINE_AT, checked_at=BASELINE_AT,
-        fields={"amount": "50000.00", "currency": "IDR", "delivery_state": "not_started",
-                "non_refundable_commitment": "false", "payment_status": "paid"},
+        public_id="CTX-DEMO-ORDER",
+        label="Pesanan ORDER-DEMO-001",
+        source="orders-simulator",
+        source_reference="ORDER-DEMO-001",
+        status="unused",
+        captured_at=BASELINE_AT,
+        checked_at=BASELINE_AT,
+        fields={
+            "amount": "50000.00",
+            "currency": "IDR",
+            "delivery_state": "not_started",
+            "non_refundable_commitment": "false",
+            "payment_status": "paid",
+        },
     )
     return CaseCreate.model_validate(data)
 
@@ -76,36 +88,50 @@ def seed_policy(database: Database) -> None:
             return
         service = PolicyService(repository)
         workspace = service.create_policy(
-            actor=actor, title="Refund layanan yang belum digunakan",
+            actor=actor,
+            title="Refund layanan yang belum digunakan",
             description="Aturan sederhana pengembalian dana pesanan layanan.",
-            source_kind=PolicySourceKind.MANUAL, source_name="Panduan refund layanan",
+            source_kind=PolicySourceKind.MANUAL,
+            source_name="Panduan refund layanan",
             source_text=(
                 "## Refund eligibility\n"
                 "Pesanan layanan yang sudah dibayar boleh mendapat pengembalian dana penuh "
                 "jika belum digunakan, pengerjaan belum dimulai, dan tidak ada komitmen "
                 "non-refundable. Pengembalian dana tetap memerlukan persetujuan manusia.\n\n"
                 "An unused service order may be refunded when delivery has not started and "
-                "no non-refundable commitment is recorded. Human approval is required before execution."
+                "no non-refundable commitment is recorded. "
+                "Human approval is required before execution."
             ),
             applicability=PolicyApplicability(
-                decision_scope="billing_adjustment", case_categories=["refund_request"],
-                products=["all"], regions=["all"], channels=["all"], customer_tiers=["all"],
+                decision_scope="billing_adjustment",
+                case_categories=["refund_request"],
+                products=["all"],
+                regions=["all"],
+                channels=["all"],
+                customer_tiers=["all"],
             ),
-            effective_from=datetime(2026, 1, 1, tzinfo=UTC), effective_to=None,
-            public_id=POLICY_ID, correlation_id="interview-demo:policy",
+            effective_from=datetime(2026, 1, 1, tzinfo=UTC),
+            effective_to=None,
+            public_id=POLICY_ID,
+            correlation_id="interview-demo:policy",
         )
         workspace = service.submit_review(
-            actor=actor, policy_id=POLICY_ID, version_number=1,
+            actor=actor,
+            policy_id=POLICY_ID,
+            version_number=1,
             expected_policy_version=workspace.policy.version,
             expected_version=workspace.versions[0].version.record_version,
             correlation_id="interview-demo:policy",
         )
         service.publish(
-            actor=actor, policy_id=POLICY_ID, version_number=1,
+            actor=actor,
+            policy_id=POLICY_ID,
+            version_number=1,
             expected_policy_version=workspace.policy.version,
             expected_version=workspace.versions[0].version.record_version,
             effective_from=datetime(2026, 1, 1, tzinfo=UTC),
-            correlation_id="interview-demo:policy", now=BASELINE_AT,
+            correlation_id="interview-demo:policy",
+            now=BASELINE_AT,
         )
 
 
@@ -126,19 +152,26 @@ def seed_case(database: Database, *, reset: bool) -> None:
             # removes its dependent proposals, reviews, receipts and conversation rows
             # together; parent memberships, policies and inbox credentials stay intact.
             session.execute(text('TRUNCATE TABLE "cases" RESTART IDENTITY CASCADE'))
-            session.execute(delete(AuditEventModel).where(
-                AuditEventModel.organization_id == organizations[0].id,
-                AuditEventModel.subject_type == "case",
-                AuditEventModel.subject_id == CASE_ID,
-            ))
-            session.execute(delete(NotificationModel).where(
-                NotificationModel.organization_id == organizations[0].id,
-                NotificationModel.resource_type.in_(["case", "review", "action"]),
-            ))
+            session.execute(
+                delete(AuditEventModel).where(
+                    AuditEventModel.organization_id == organizations[0].id,
+                    AuditEventModel.subject_type == "case",
+                    AuditEventModel.subject_id == CASE_ID,
+                )
+            )
+            session.execute(
+                delete(NotificationModel).where(
+                    NotificationModel.organization_id == organizations[0].id,
+                    NotificationModel.resource_type.in_(["case", "review", "action"]),
+                )
+            )
         CaseRepository(session).seed_case(
-            organization_public_id="ORG-0001", command=demo_case(),
-            correlation_id="interview-demo:baseline", created_at=BASELINE_AT,
-            updated_at=BASELINE_AT, customer_captured_at=BASELINE_AT,
+            organization_public_id="ORG-0001",
+            command=demo_case(),
+            correlation_id="interview-demo:baseline",
+            created_at=BASELINE_AT,
+            updated_at=BASELINE_AT,
+            customer_captured_at=BASELINE_AT,
         )
     print("Single demo case restored: CS-DEMO-001, new, unassigned, no analysis.")
 
