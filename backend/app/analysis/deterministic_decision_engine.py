@@ -4,6 +4,7 @@ from hashlib import sha256
 from typing import Protocol
 
 from app.analysis.customer_response_drafting import draft_customer_response
+from app.analysis.informational_requests import order_status_context
 from app.domain.cases import (
     BusinessObjectRecord,
     BusinessObjectType,
@@ -158,6 +159,12 @@ class DeterministicDecisionEngine:
         )
         uncertainty = _uncertainty(evidence.status, blocking, workspace)
         rationale = _rationale(evidence.status, facts, blocking, risks)
+        if order_status_context(workspace) is not None and not blocking:
+            rationale = (
+                "Catatan pesanan dan policy mendukung jawaban status pengiriman. "
+                "Langkah ini hanya menyampaikan informasi yang sudah terverifikasi, "
+                "tanpa mengubah pesanan, akun, atau pembayaran."
+            )
         response = draft_customer_response(
             workspace=workspace,
             state=state,
@@ -211,6 +218,7 @@ def _facts(workspace: CaseWorkspaceRecord) -> list[VerifiedFact]:
         "identity_check": "Identity check",
         "ownership_match": "Ownership match",
         "mfa_state": "Multi-factor authentication",
+        "tracking_reference": "Nomor resi",
     }
     for context in workspace.business_contexts:
         verified_at = context.source_checked_at or context.captured_at
@@ -347,7 +355,7 @@ def _information_gaps(
             context.status in {"failed", "incomplete", "not_delivered"}
             for context in workspace.business_contexts
         )
-        if not failed_service:
+        if not failed_service and order_status_context(workspace) is None:
             gaps.append(
                 _gap(
                     workspace.case.public_id,
@@ -461,6 +469,8 @@ def _outcome(
             CaseCategory.ACCOUNT_ACCESS: "Complete identity verification before account recovery",
             CaseCategory.SERVICE_EXCEPTION: "Confirm the service failure before a correction",
         }[category]
+    if order_status_context(workspace) is not None:
+        return "Sampaikan status pengiriman dan nomor resi"
     return {
         CaseCategory.BILLING_DISPUTE: "Reverse the verified duplicate charge",
         CaseCategory.REFUND_REQUEST: "Approve refund for the unused service order",
@@ -495,6 +505,22 @@ def _actions(
                 impact_amount=None,
                 impact_currency=None,
                 expected_outcome="Blocking information is recorded before the decision is revised.",
+                review_required=False,
+            )
+        ]
+    if (context := order_status_context(workspace)) is not None:
+        return [
+            ProposedActionDraft(
+                type="provide_order_status",
+                label="Jawab pertanyaan status pesanan",
+                parameters={
+                    "order_reference": context.source_reference,
+                    "status": context.status,
+                    "tracking_reference": context.fields["tracking_reference"],
+                },
+                impact_amount=None,
+                impact_currency=None,
+                expected_outcome="Status pengiriman dan nomor resi disampaikan kepada pelanggan.",
                 review_required=False,
             )
         ]
@@ -549,6 +575,8 @@ def _uncertainty(
             + "; ".join(gap.label.lower() for gap in blocking)
             + "."
         )
+    if order_status_context(workspace) is not None:
+        return "Informasi lengkap. Jawaban status pesanan tidak memerlukan approval supervisor."
     if workspace.case.risk.value == "high":
         return (
             "The evidence supports the outcome, but the high-risk case still requires human review."

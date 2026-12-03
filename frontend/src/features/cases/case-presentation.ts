@@ -27,7 +27,8 @@ export const caseStatusPresentation: Record<
 };
 
 export function responseDraftPresentation(
-  workspace: Pick<CaseWorkspace, "proposal" | "responseDraft">,
+  workspace: Pick<CaseWorkspace, "proposal" | "responseDraft"> &
+    Partial<Pick<CaseWorkspace, "proposedActions">>,
 ): {
   label: string;
   tone: "neutral" | "warning" | "info" | "success";
@@ -36,6 +37,10 @@ export function responseDraftPresentation(
     return { label: "Ready to request information", tone: "info" };
   }
   if (workspace.responseDraft?.status === "ready") {
+    if (workspace.proposedActions?.length &&
+        workspace.proposedActions.every((action) => !action.reviewRequired)) {
+      return { label: "Ready to reply", tone: "success" };
+    }
     return { label: "Ready for review", tone: "success" };
   }
   if (workspace.responseDraft?.status === "draft") {

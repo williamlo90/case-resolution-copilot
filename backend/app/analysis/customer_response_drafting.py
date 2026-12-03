@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 
+from app.analysis.informational_requests import order_status_context
 from app.domain.cases import BusinessObjectType, CaseCategory, CaseWorkspaceRecord
 from app.domain.decision_briefs import (
     DecisionProposalState,
@@ -26,6 +27,17 @@ def draft_customer_response(
             status=ResponseSuggestionStatus.BLOCKED,
         )
 
+    if (context := order_status_context(workspace)) is not None:
+        status = "sudah dikirim" if context.status == "shipped" else "sudah diterima"
+        return SuggestedResponseDraft(
+            subject=f"Status pesanan {context.source_reference}",
+            body=(
+                f"Halo {workspace.customer.name},\n\n"
+                f"Pesanan Anda {status}. Nomor resinya {context.fields['tracking_reference']}.\n\n"
+                "Terima kasih."
+            ),
+            status=ResponseSuggestionStatus.READY,
+        )
     action = actions[0] if actions else None
     return SuggestedResponseDraft(
         subject=_review_subject(workspace.case.category),

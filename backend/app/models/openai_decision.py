@@ -14,6 +14,7 @@ from app.orchestrators.langchain_helpers import (
 OPENAI_DECISION_INSTRUCTIONS = """
 Draft clear support decision language from the supplied server-generated control record.
 Use plain business language and short sentences.
+Keep the response draft in the same language as the supplied baseline response draft.
 
 The server-owned facts, policy status, risk checks, proposed outcome, financial impact,
 actions, and approval requirements are authoritative. Do not add, remove, or change them.

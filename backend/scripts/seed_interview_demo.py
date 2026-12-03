@@ -7,7 +7,6 @@ This never calls a payment provider or sends customer messages.
 import argparse
 import os
 from datetime import UTC, datetime
-from decimal import Decimal
 
 from sqlalchemy import delete, select, text
 
@@ -24,7 +23,7 @@ from app.security.authentication import DeterministicAuthProvider
 from app.services.policy_service import PolicyService
 
 CASE_ID = "CS-DEMO-001"
-SOURCE_ID = "interview-demo:refund-001"
+SOURCE_ID = "interview-demo:order-status-001"
 POLICY_ID = "POL-DEMO-001"
 BASELINE_AT = datetime(2026, 12, 3, 16, 0, tzinfo=UTC)
 
@@ -35,23 +34,23 @@ def demo_case() -> CaseCreate:
         public_id=CASE_ID,
         source_id=SOURCE_ID,
         external_reference="ORDER-DEMO-001",
-        issue="Refund Rp50.000 untuk layanan yang belum digunakan",
+        category="service_exception",
+        issue="Pesanan saya sudah dikirim belum?",
         status="new",
         urgency="low",
         risk="low",
         due_at=datetime(2026, 12, 10, 16, 0, tzinfo=UTC),
-        impact_amount=Decimal("50000.00"),
-        impact_currency="IDR",
+        impact_amount=None,
+        impact_currency=None,
         source_checked_at=BASELINE_AT,
     )
     data["request"].update(
         channel="email",
         customer_message=(
-            "Halo, saya Budi. Saya sudah membayar Rp50.000 untuk pesanan ORDER-DEMO-001, "
-            "tetapi layanan belum digunakan dan pengerjaannya belum dimulai. "
-            "Saya ingin membatalkan pesanan dan meminta pengembalian dana. Terima kasih."
+            "Halo, saya Budi. Pesanan ORDER-DEMO-001 saya sudah dikirim belum? "
+            "Kalau sudah, boleh minta nomor resinya? Terima kasih."
         ),
-        summary="Budi meminta refund Rp50.000. Layanan belum digunakan dan belum dimulai.",
+        summary="Budi hanya menanyakan status pengiriman dan nomor resi pesanannya.",
         received_at=BASELINE_AT,
     )
     data["customer"].update(
@@ -66,15 +65,12 @@ def demo_case() -> CaseCreate:
         label="Pesanan ORDER-DEMO-001",
         source="orders-simulator",
         source_reference="ORDER-DEMO-001",
-        status="unused",
+        status="shipped",
         captured_at=BASELINE_AT,
         checked_at=BASELINE_AT,
         fields={
-            "amount": "50000.00",
-            "currency": "IDR",
-            "delivery_state": "not_started",
-            "non_refundable_commitment": "false",
-            "payment_status": "paid",
+            "request_kind": "order_status",
+            "tracking_reference": "RESI-DEMO-001",
         },
     )
     return CaseCreate.model_validate(data)
@@ -89,22 +85,22 @@ def seed_policy(database: Database) -> None:
         service = PolicyService(repository)
         workspace = service.create_policy(
             actor=actor,
-            title="Refund layanan yang belum digunakan",
-            description="Aturan sederhana pengembalian dana pesanan layanan.",
+            title="Menjawab pertanyaan status pesanan",
+            description="Sampaikan status pengiriman dan nomor resi yang terverifikasi.",
             source_kind=PolicySourceKind.MANUAL,
-            source_name="Panduan refund layanan",
+            source_name="Panduan informasi pengiriman",
             source_text=(
-                "## Refund eligibility\n"
-                "Pesanan layanan yang sudah dibayar boleh mendapat pengembalian dana penuh "
-                "jika belum digunakan, pengerjaan belum dimulai, dan tidak ada komitmen "
-                "non-refundable. Pengembalian dana tetap memerlukan persetujuan manusia.\n\n"
-                "An unused service order may be refunded when delivery has not started and "
-                "no non-refundable commitment is recorded. "
-                "Human approval is required before execution."
+                "## Informasi status pengiriman\n"
+                "Petugas boleh langsung menjawab status pesanan dan nomor resi berdasarkan "
+                "catatan pesanan yang terverifikasi dan terkini. Pertanyaan informasi ini tidak "
+                "memerlukan approval supervisor karena tidak mengubah pesanan atau pembayaran.\n\n"
+                "For an order status inquiry, provide the current verified shipping status and "
+                "tracking reference. This read-only response does not authorize a service "
+                "correction, refund, payment, account change, or other external mutation."
             ),
             applicability=PolicyApplicability(
-                decision_scope="billing_adjustment",
-                case_categories=["refund_request"],
+                decision_scope="service_exception",
+                case_categories=["service_exception"],
                 products=["all"],
                 regions=["all"],
                 channels=["all"],

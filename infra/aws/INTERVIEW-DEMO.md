@@ -1,14 +1,14 @@
 # Demo wawancara
 
-Kasus tunggal: **CS-DEMO-001 — Refund Rp50.000 untuk layanan yang belum digunakan**.
+Kasus tunggal: **CS-DEMO-001 — Pesanan saya sudah dikirim belum?**
 
-Budi membayar Rp50.000. Pesanannya belum digunakan, pengerjaan belum dimulai, dan tidak ada biaya yang tidak dapat dikembalikan. Policy mengizinkan refund penuh setelah persetujuan manusia.
+Budi hanya menanyakan status pesanan. Catatan pesanan menyatakan **sudah dikirim**, dengan nomor resi **RESI-DEMO-001**. Petugas cukup menyampaikan informasi tersebut; tidak ada transaksi atau perubahan akun/pesanan.
 
 1. Buka Cases, lalu CS-DEMO-001.
-2. Klik **Analyze case**. Periksa bukti, policy, rekomendasi refund dan draft balasan.
-3. Untuk demo singkat, cukup tunjukkan rekomendasi refund dan draft balasan. Tidak perlu mengubah data pendukung.
+2. Klik **Analyze case**. Periksa bukti, policy, dan draft jawaban: pesanan sudah dikirim, nomor resi RESI-DEMO-001.
+3. Jika ingin, buka **Conversation** dan catat balasannya. Tidak ada tahap approval supervisor untuk jawaban informasi ini.
 
-Alur lanjutan memakai reviewer dengan akun berbeda dari pengaju. Setelah disetujui, tindakan menggunakan adapter demo; tidak memindahkan uang.
+Kasus finansial, perubahan akun, dan koreksi layanan tetap memakai aturan approval yang berlaku. Jalur informasi tidak dapat mengeksekusi perubahan tersebut.
 
 Sebelum diserahkan kepada pengguna, kasus dikembalikan ke status **New**, belum ditugaskan, tanpa analisis atau tindakan sebelumnya. Satu pesan customer dan satu catatan pesanan tersedia sejak awal.
 

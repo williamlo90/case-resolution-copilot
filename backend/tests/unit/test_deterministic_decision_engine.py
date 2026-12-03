@@ -12,15 +12,18 @@ from app.analysis.deterministic_decision_engine import (
 from app.domain.cases import (
     BusinessObjectRecord,
     BusinessObjectType,
+    CaseCategory,
     CaseCollectionWindowRecord,
     CaseConcurrencyConflict,
     CaseRecord,
     CaseRequestRecord,
+    CaseRisk,
     CaseStatus,
     CaseWorkspaceCollectionsRecord,
     CaseWorkspaceRecord,
     ConversationThreadRecord,
     CustomerContextRecord,
+    CustomerTier,
     SourceFreshness,
 )
 from app.domain.decision_briefs import (
@@ -195,6 +198,67 @@ def test_refund_case_produces_reviewable_evidence_bound_resolution() -> None:
     assert "The refund remains pending and has not been issued" in result.response_draft.body
 
 
+def _order_status_workspace() -> CaseWorkspaceRecord:
+    original = _workspace("CS-2047")
+    context = original.business_contexts[0].model_copy(
+        update={
+            "status": "shipped",
+            "fields": {"request_kind": "order_status", "tracking_reference": "RESI-DEMO-001"},
+        }
+    )
+    return original.model_copy(
+        update={
+            "case": original.case.model_copy(
+                update={
+                    "category": CaseCategory.SERVICE_EXCEPTION,
+                    "risk": CaseRisk.LOW,
+                    "impact_amount": None,
+                    "impact_currency": None,
+                }
+            ),
+            "customer": original.customer.model_copy(update={"tier": CustomerTier.STANDARD}),
+            "business_contexts": [context],
+        }
+    )
+
+
+def test_verified_order_status_is_information_only_without_approval() -> None:
+    result = DeterministicDecisionEngine().analyze(
+        workspace=_order_status_workspace(),
+        evidence=_evidence(EvidenceRetrievalStatus.RELEVANT),
+        input_fingerprint="a" * 64,
+    )
+    assert result.missing_information == []
+    assert result.impact_amount is None
+    assert [action.type for action in result.proposed_actions] == ["provide_order_status"]
+    assert not result.proposed_actions[0].review_required
+    assert not any(risk.outcome is RiskOutcome.REQUIRES_REVIEW for risk in result.risks)
+    assert "sudah dikirim" in result.response_draft.body
+    assert "RESI-DEMO-001" in result.response_draft.body
+
+
+@pytest.mark.parametrize("change", ["money", "high-risk", "stale", "missing-reference"])
+def test_status_inquiry_cannot_skip_consequential_or_incomplete_controls(change: str) -> None:
+    workspace = _order_status_workspace()
+    if change == "money":
+        from decimal import Decimal
+
+        workspace.case.impact_amount = Decimal("100")
+        workspace.case.impact_currency = "USD"
+    elif change == "high-risk":
+        workspace.case.risk = CaseRisk.HIGH
+    elif change == "stale":
+        workspace.business_contexts[0].source_freshness = SourceFreshness.STALE
+    else:
+        workspace.business_contexts[0].fields.pop("tracking_reference")
+    result = DeterministicDecisionEngine().analyze(
+        workspace=workspace,
+        evidence=_evidence(EvidenceRetrievalStatus.RELEVANT),
+        input_fingerprint="b" * 64,
+    )
+    assert not any(action.type == "provide_order_status" for action in result.proposed_actions)
+
+
 def test_billing_case_does_not_infer_duplicate_settlement_from_attempt_count() -> None:
     result = _analyze("CS-2048")
 
@@ -274,13 +338,9 @@ def test_conflicting_ownership_evidence_blocks_account_recovery() -> None:
 
     assert result.state is DecisionProposalState.INFORMATION_NEEDED
     assert result.confidence is ProposalConfidence.LOW
-    assert {gap.label for gap in result.missing_information} == {
-        "Identity verification"
-    }
+    assert {gap.label for gap in result.missing_information} == {"Identity verification"}
     assert "specialist review" in result.missing_information[0].description
-    assert result.outcome == (
-        "Escalate conflicting ownership evidence before account recovery"
-    )
+    assert result.outcome == ("Escalate conflicting ownership evidence before account recovery")
     assert result.proposed_actions[0].type == "request_information"
     assert result.response_draft.status.value == "blocked"
     assert any(fact.statement == "Ownership match: mismatch." for fact in result.facts)
@@ -330,9 +390,7 @@ def _account_workspace_with_ownership_match(
     )
     return workspace.model_copy(
         update={
-            "case": workspace.case.model_copy(
-                update={"source_freshness": SourceFreshness.CURRENT}
-            ),
+            "case": workspace.case.model_copy(update={"source_freshness": SourceFreshness.CURRENT}),
             "business_contexts": [account, ownership],
             "collections": workspace.collections.model_copy(
                 update={

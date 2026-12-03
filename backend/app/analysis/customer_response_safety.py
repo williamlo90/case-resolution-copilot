@@ -45,6 +45,20 @@ def customer_response_is_aligned(
         return False
     if not any(_addresses_action(action.type, body) for action in actions):
         return False
+    for action in actions:
+        if action.type == "provide_order_status":
+            reference = action.parameters.get("tracking_reference", "")
+            status_terms = (
+                ("dikirim", "shipped")
+                if action.parameters.get("status") == "shipped"
+                else ("diterima", "delivered")
+            )
+            return (
+                bool(reference)
+                and reference in body
+                and _contains_any(body.lower(), *status_terms)
+                and not bool(_REVIEW_LANGUAGE.search(body))
+            )
     if any(action.review_required for action in actions):
         return bool(_REVIEW_LANGUAGE.search(body))
     return True
@@ -86,6 +100,7 @@ def _addresses_action(action_type: str, body: str) -> bool:
         "issue_refund": ("refund",),
         "start_verified_recovery": ("recovery", "account access"),
         "apply_service_correction": ("correction", "service outcome"),
+        "provide_order_status": ("pesanan", "pengiriman", "order", "shipment"),
     }.get(action_type, tuple(action_type.split("_")))
     return _contains_any(text, *terms)
 
