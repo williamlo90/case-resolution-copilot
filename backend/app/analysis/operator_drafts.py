@@ -13,6 +13,7 @@ from app.domain.decision_briefs import (
     AnalysisStatus,
     DecisionBriefRecord,
     DecisionProposalState,
+    ProposedActionDraft,
     RiskOutcome,
 )
 from app.domain.inbox import ReviewDraftAuthorization, response_content_fingerprint
@@ -101,7 +102,7 @@ def operator_draft_authorization(
         workspace=workspace,
         state=brief.version.state,
         blocking=[],
-        actions=brief.proposed_actions,
+        actions=[ProposedActionDraft.model_validate(action.model_dump())],
     )
     content_fingerprint = response_content_fingerprint(subject=subject, body=body)
     allowed_content = {
