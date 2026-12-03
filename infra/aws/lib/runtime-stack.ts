@@ -152,6 +152,7 @@ export class RuntimeStack extends Stack {
     apiService.targetGroup.configureHealthCheck({
       path: "/api/health/ready",
       healthyHttpCodes: "200",
+      healthyThresholdCount: 2,
       interval: Duration.seconds(30),
       timeout: Duration.seconds(5),
     });
