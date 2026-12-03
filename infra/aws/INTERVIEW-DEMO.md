@@ -6,7 +6,9 @@ Budi membayar Rp50.000. Pesanannya belum digunakan, pengerjaan belum dimulai, da
 
 1. Buka Cases, lalu CS-DEMO-001.
 2. Klik **Analyze case**. Periksa bukti, policy, rekomendasi refund dan draft balasan.
-3. Lanjutkan review dan tindakan yang tersedia. Tindakan menggunakan adapter demo; tidak memindahkan uang.
+3. Untuk demo singkat, cukup tunjukkan rekomendasi refund dan draft balasan. Tidak perlu mengubah data pendukung.
+
+Alur lanjutan memakai reviewer dengan akun berbeda dari pengaju. Setelah disetujui, tindakan menggunakan adapter demo; tidak memindahkan uang.
 
 Sebelum diserahkan kepada pengguna, kasus dikembalikan ke status **New**, belum ditugaskan, tanpa analisis atau tindakan sebelumnya. Satu pesan customer dan satu catatan pesanan tersedia sejak awal.
 

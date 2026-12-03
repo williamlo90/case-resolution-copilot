@@ -145,7 +145,7 @@ export class RuntimeStack extends Stack {
       taskSubnets: { subnetType: ec2.SubnetType.PUBLIC },
       securityGroups: [apiSecurityGroup],
       circuitBreaker: { rollback: true },
-      healthCheckGracePeriod: Duration.seconds(90),
+      healthCheckGracePeriod: Duration.seconds(180),
       minHealthyPercent: 50,
     });
     this.scaleToZeroByDefault(apiService.service);
