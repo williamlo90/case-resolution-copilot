@@ -75,6 +75,7 @@ jobs:
         working-directory: infra/aws
         run: |
           npm ci
+          npm audit --audit-level low
           npm run build
           npm test
 
@@ -82,17 +83,21 @@ jobs:
         working-directory: frontend
         run: pnpm install --frozen-lockfile
 
-      - name: Export locked backend production dependencies
+      - name: Verify patched webhook signature compatibility
+        working-directory: frontend
+        run: pnpm check:webhook-crypto
+
+      - name: Export all locked backend dependencies
         working-directory: backend
         run: >-
           uv export
           --frozen
-          --no-dev
+          --all-groups
           --no-emit-project
           --no-hashes
           --output-file "${RUNNER_TEMP}/backend-requirements.txt"
 
-      - name: Audit backend production dependencies
+      - name: Audit all backend dependencies
         run: >-
           uvx --from pip-audit==2.10.1
           pip-audit
@@ -100,9 +105,9 @@ jobs:
           --strict
           --progress-spinner off
 
-      - name: Audit frontend production dependencies
+      - name: Audit all frontend dependencies
         working-directory: frontend
-        run: pnpm audit --prod --audit-level high
+        run: pnpm audit --audit-level low
 
       - name: Run serial release verification
         working-directory: backend
