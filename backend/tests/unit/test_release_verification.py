@@ -139,7 +139,9 @@ def test_github_quality_gate_is_review_only_and_resource_bounded() -> None:
     assert "timeout-minutes: 20" in workflow
     assert "scripts.run_release_verification" in workflow
     assert "pip-audit==2.10.1" in workflow
-    assert "pnpm audit --prod --audit-level high" in workflow
+    assert "pnpm audit --audit-level low" in workflow
+    assert "npm audit --audit-level low" in workflow
+    assert "--all-groups" in workflow
     assert "pnpm build" in workflow
     assert "playwright" not in workflow.lower()
     assert "docker" not in workflow.lower()
